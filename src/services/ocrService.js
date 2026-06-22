@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -40,6 +41,21 @@ export class OCRService {
     return new Promise((resolve, reject) => {
       const workerPath = path.resolve(projectRoot, config.ocrWorker);
       const pythonBin = path.resolve(projectRoot, config.pythonBin);
+
+      if (!fs.existsSync(pythonBin)) {
+        reject(
+          new Error(
+            `Python executable not found at ${pythonBin}. Create the OCR Python venv with: python3 -m venv .venv && .venv/bin/pip install -r requirements-python.txt, then set PYTHON_BIN=.venv/bin/python in .env.`
+          )
+        );
+        return;
+      }
+
+      if (!fs.existsSync(workerPath)) {
+        reject(new Error(`OCR worker not found at ${workerPath}. Check OCR_WORKER in .env.`));
+        return;
+      }
+
       const args = [
         workerPath,
         "--image",
@@ -104,4 +120,3 @@ export class OCRService {
     });
   }
 }
-
