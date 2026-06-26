@@ -82,14 +82,21 @@ export class OCRService {
 
       const child = spawn(pythonBin, args, {
         cwd: projectRoot,
-        env: { ...process.env, PYTHONUNBUFFERED: "1" }
+        env: {
+          ...process.env,
+          PYTHONUNBUFFERED: "1",
+          FLAGS_use_mkldnn: process.env.FLAGS_use_mkldnn || "false",
+          FLAGS_cpu_math_library_num_threads: process.env.FLAGS_cpu_math_library_num_threads || "1",
+          OMP_NUM_THREADS: process.env.OMP_NUM_THREADS || "1"
+        }
       });
 
       let stdout = "";
       let stderr = "";
+      let timedOut = false;
       const timer = setTimeout(() => {
+        timedOut = true;
         child.kill("SIGKILL");
-        reject(new Error(`OCR timed out after ${config.requestTimeoutMs}ms`));
       }, config.requestTimeoutMs);
 
       child.stdout.on("data", (chunk) => {
@@ -102,11 +109,24 @@ export class OCRService {
         clearTimeout(timer);
         reject(error);
       });
-      child.on("close", (code) => {
+      child.on("close", (code, signal) => {
         clearTimeout(timer);
+        if (timedOut) {
+          logger.error("OCR worker timed out", {
+            timeoutMs: config.requestTimeoutMs,
+            signal,
+            stderr
+          });
+          reject(
+            new Error(
+              `OCR timed out after ${config.requestTimeoutMs}ms. Increase REQUEST_TIMEOUT_MS in .env; first PaddleOCR runs can take 60-300 seconds while models load.`
+            )
+          );
+          return;
+        }
         if (code !== 0) {
-          logger.error("OCR worker failed", { code, stderr });
-          reject(new Error(stderr || `OCR worker exited with code ${code}`));
+          logger.error("OCR worker failed", { code, signal, stderr });
+          reject(new Error(stderr || `OCR worker exited with code ${code} signal ${signal || "none"}`));
           return;
         }
 

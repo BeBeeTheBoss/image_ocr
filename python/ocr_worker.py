@@ -2,10 +2,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+
+# Some VPS CPUs crash Paddle/MKL-DNN with "Illegal instruction" when optimized
+# kernels pick unsupported CPU instructions. Keep the worker conservative by
+# default; deployments on modern CPUs can override these env vars.
+os.environ.setdefault("FLAGS_use_mkldnn", "false")
+os.environ.setdefault("FLAGS_cpu_math_library_num_threads", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 import cv2
 import numpy as np

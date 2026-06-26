@@ -35,7 +35,7 @@ export const config = {
   maxUploadMb: intFromEnv("MAX_UPLOAD_MB", 20),
   maxBatchSize: intFromEnv("MAX_BATCH_SIZE", 20),
   requestTimeoutMs: intFromEnv("REQUEST_TIMEOUT_MS", 300000),
-  pythonBin: process.env.PYTHON_BIN || "../ocr_project/.venv/bin/python",
+  pythonBin: process.env.PYTHON_BIN || ".venv/bin/python",
   ocrWorker: process.env.OCR_WORKER || "python/ocr_worker.py",
   ocrLangs: process.env.OCR_LANGS || "en,my",
   useGpu: boolFromEnv("USE_GPU", false),
@@ -45,4 +45,3 @@ export const config = {
 };
 
 export const projectRootPath = projectRoot;
-
