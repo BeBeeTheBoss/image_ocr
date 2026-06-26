@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { v4 as uuidv4 } from "uuid";
 
 import { config } from "../utils/config.js";
-import { copyOriginalUpload, ensureOutputDir, removeTempFile } from "../utils/fileStore.js";
+import { cleanupOcrArtifacts, copyOriginalUpload, ensureOutputDir, removeTempFile } from "../utils/fileStore.js";
 import { logger } from "../utils/logger.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -32,6 +32,12 @@ export class OCRService {
         bestPreprocessing: result.best_preprocessing
       });
       return result;
+    } catch (error) {
+      cleanupOcrArtifacts({
+        output_dir: outputDir,
+        original_image_path: originalImagePath
+      });
+      throw error;
     } finally {
       removeTempFile(file.path);
     }

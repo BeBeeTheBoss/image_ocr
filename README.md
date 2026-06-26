@@ -14,7 +14,7 @@ Client
   -> OpenCV preprocessing candidates
   -> Best OCR result selection
   -> output.txt, output.json, processed image
-  -> JSON response
+  -> JSON text response
 ```
 
 ## Requirements
@@ -43,6 +43,8 @@ Make sure `.env` contains:
 
 ```env
 PYTHON_BIN=.venv/bin/python
+CLEANUP_OCR_FILES_AFTER_RESPONSE=true
+LOG_TO_FILE=false
 ```
 
 ## Run
@@ -65,15 +67,11 @@ curl -X POST http://127.0.0.1:8001/ocr/image \
   -F "file=@/home/bebee/Desktop/Dev/ocr-api/car_plate.jpg"
 ```
 
-Expected shape:
+Expected response:
 
 ```json
 {
-  "text": "YGN\n7C-4853",
-  "confidence": 0.99,
-  "bounding_boxes": [],
-  "lines": [],
-  "best_preprocessing": "oriented_morph_text_enhanced"
+  "text": "YGN\n7C-4853"
 }
 ```
 
@@ -82,7 +80,6 @@ Expected shape:
 - `GET /health`
 - `POST /ocr/image` with one multipart file field. Any field name is accepted.
 - `POST /ocr/batch` with one or more multipart file fields. Any field name is accepted.
-- `GET /ocr/history?limit=20`
 
 ## n8n Example
 
@@ -98,18 +95,28 @@ Use an HTTP Request node:
 
 ## Output Files
 
-Each request saves:
+Each successful OCR request creates temporary artifacts while processing:
 
 - `uploads/{request_id}/{filename}`
 - `outputs/{request_id}/processed_*.png`
 - `outputs/{request_id}/output.txt`
 - `outputs/{request_id}/output.json`
 
-History is stored in:
+By default, these per-request upload and output folders are deleted after the response to prevent storage growth:
 
-```text
-database/history.jsonl
+```env
+CLEANUP_OCR_FILES_AFTER_RESPONSE=true
 ```
+
+Set it to `false` only when you need to inspect saved images and JSON output files.
+
+OCR history is not stored. File logging is disabled by default:
+
+```env
+LOG_TO_FILE=false
+```
+
+Set it to `true` only when you want `logs/ocr-node.log` for troubleshooting.
 
 ## Docker
 

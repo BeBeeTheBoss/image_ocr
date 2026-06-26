@@ -5,6 +5,11 @@ import winston from "winston";
 import { config, projectRootPath } from "./config.js";
 
 const logPath = path.resolve(projectRootPath, config.logsDir, "ocr-node.log");
+const transports = [new winston.transports.Console({ format: winston.format.simple() })];
+
+if (config.logToFile) {
+  transports.push(new winston.transports.File({ filename: logPath, maxsize: 5_000_000, maxFiles: 5 }));
+}
 
 export const logger = winston.createLogger({
   level: config.env === "production" ? "info" : "debug",
@@ -13,10 +18,7 @@ export const logger = winston.createLogger({
     winston.format.errors({ stack: true }),
     winston.format.json()
   ),
-  transports: [
-    new winston.transports.Console({ format: winston.format.simple() }),
-    new winston.transports.File({ filename: logPath, maxsize: 5_000_000, maxFiles: 5 })
-  ]
+  transports
 });
 
 export const stream = {
@@ -24,4 +26,3 @@ export const stream = {
     logger.info(message.trim());
   }
 };
-
